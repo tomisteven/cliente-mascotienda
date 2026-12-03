@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState } from 'react';
 
 export const CartContext = createContext();
 
@@ -17,7 +17,7 @@ export const CartProvider = ({ children }) => {
     
     // Calcular deducción de stock
     // Para venta suelta, si manda stockDeduction lo usamos. Si no, 1.
-    const stockRequeridoAdicional = options.stockDeduction || 1;
+    const stockRequeridoAdicional = options.stockDeduction !== undefined ? options.stockDeduction : 1;
     
     if (existItem) {
       if (product.stock < existItem.stockDeducido + stockRequeridoAdicional) {

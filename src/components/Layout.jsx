@@ -1,16 +1,16 @@
-import { useState, useContext, useEffect } from 'react';
+import { useState, useContext } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import {
-  LayoutDashboard, 
-  ShoppingCart, 
-  Package, 
-  Tags, 
-  History, 
-  BarChart3, 
+  LayoutDashboard,
+  ShoppingCart,
+  Package,
+  Tags,
+  History,
+  BarChart3,
   PieChart,
-  ArrowRightLeft, 
-  Users, 
+  ArrowRightLeft,
+  Users,
   LogOut,
   Menu,
   X,
@@ -21,11 +21,11 @@ import {
   CheckCircle,
   Sparkles,
   BarChart,
-  Receipt,
   Building2,
   ShoppingBag,
   PackageX,
-  Globe
+  Globe,
+  Store
 } from 'lucide-react';
 
 const UPDATES = [
@@ -103,16 +103,8 @@ const Layout = () => {
   const { user, logout } = useContext(AuthContext);
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [showChangelog, setShowChangelog] = useState(false);
+  const [showChangelog, setShowChangelog] = useState(() => !localStorage.getItem(LS_KEY));
   const [dontShowAgain, setDontShowAgain] = useState(false);
-
-  useEffect(() => {
-    if (!user) return;
-    const dismissed = localStorage.getItem(LS_KEY);
-    if (!dismissed) {
-      setShowChangelog(true);
-    }
-  }, [user]);
 
   const handleCloseChangelog = () => {
     if (dontShowAgain) {
@@ -140,73 +132,117 @@ const Layout = () => {
   }
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden relative">
-      {/* Mobile sidebar toggle */}
-      <button 
-        className="md:hidden fixed z-50 top-4 right-4 bg-surface p-2 rounded-md border border-slate-700"
-        onClick={() => setSidebarOpen(!sidebarOpen)}
+    <div className="relative h-screen overflow-hidden bg-background">
+      {/* Backdrop mobile */}
+      <div
+        className={`fixed inset-0 z-30 bg-black/60 backdrop-blur-sm transition-opacity duration-300 md:hidden ${
+          sidebarOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+        onClick={() => setSidebarOpen(false)}
+      />
+
+      {/* Toggle mobile */}
+      <button
+        type="button"
+        onClick={() => setSidebarOpen((prev) => !prev)}
+        aria-label={sidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
+        className="fixed right-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-surface/90 text-textLight shadow-lg shadow-black/40 backdrop-blur transition-colors hover:bg-slate-700/80 md:hidden"
       >
-        {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
+        {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
 
       {/* Sidebar */}
-      <aside 
-        className={`${
+      <aside
+        className={`group fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r border-slate-800/80 bg-surface shadow-2xl shadow-slate-950/40 transition-transform duration-300 ease-out md:z-30 md:w-[76px] md:translate-x-0 md:shadow-none md:transition-[width,box-shadow] md:hover:w-64 md:hover:shadow-2xl md:hover:shadow-slate-950/60 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } md:translate-x-0 fixed md:relative z-40 w-64 h-full bg-surface border-r border-slate-800 transition-transform duration-300 flex flex-col`}
+        }`}
       >
-        <div className="p-6 flex items-center justify-center border-b border-slate-800">
-           <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-blue-400 bg-clip-text text-transparent">MASCOTIENDA</h1>
+        {/* Marca */}
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-800/80 px-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20">
+            <Store size={19} />
+          </div>
+          <div className="min-w-0 overflow-hidden whitespace-nowrap transition-all duration-300 md:max-w-0 md:opacity-0 md:group-hover:max-w-[170px] md:group-hover:opacity-100">
+            <p className="text-[15px] font-extrabold leading-tight tracking-tight text-textLight">Mascotienda</p>
+            <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-500">Gestión integral</p>
+          </div>
         </div>
-        
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname.startsWith(item.path);
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={() => setSidebarOpen(false)}
-                className={`flex items-center px-4 py-3 rounded-lg transition-colors group ${
-                  isActive 
-                  ? 'bg-primary/10 text-primary' 
-                  : 'text-textMuted hover:bg-slate-800 hover:text-textLight'
-                }`}
-              >
-                <Icon size={20} className={`mr-3 ${isActive ? 'text-primary' : 'text-slate-500 group-hover:text-textLight'}`} />
-                <span className="font-medium">{item.name}</span>
-              </Link>
-            )
-          })}
+
+        {/* Navegación */}
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-4 custom-scrollbar">
+          <ul className="space-y-1">
+            {menuItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname.startsWith(item.path);
+              return (
+                <li key={item.path}>
+                  <Link
+                    to={item.path}
+                    title={item.name}
+                    className={`group/item relative flex items-center gap-3 rounded-xl px-4 py-[9px] transition-colors ${
+                      isActive
+                        ? 'bg-primary/10 text-primary'
+                        : 'text-textMuted hover:bg-slate-800/60 hover:text-textLight'
+                    }`}
+                  >
+                    {isActive && (
+                      <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary" />
+                    )}
+                    <Icon
+                      size={19}
+                      className={`shrink-0 transition-colors ${
+                        isActive ? 'text-primary' : 'text-slate-500 group-hover/item:text-textLight'
+                      }`}
+                    />
+                    <span className="overflow-hidden whitespace-nowrap text-[13px] font-medium transition-all duration-300 md:max-w-0 md:opacity-0 md:group-hover:max-w-[150px] md:group-hover:opacity-100">
+                      {item.name}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </nav>
 
-        <div className="border-t border-slate-800">
-          <div className="px-3 py-2 flex items-center gap-2.5 border-b border-slate-800/50">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-blue-500 flex items-center justify-center text-[11px] font-bold text-white">
+        {/* Usuario */}
+        <div className="shrink-0 border-t border-slate-800/80 p-2">
+          <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-[12px] font-bold text-white">
               {user?.nombre?.charAt(0).toUpperCase()}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-textLight truncate leading-tight">{user?.nombre}</p>
-              <p className="text-[10px] text-textMuted capitalize flex items-center gap-1">
-                <span className={`w-1 h-1 rounded-full ${user?.rol === 'admin' ? 'bg-amber-400' : 'bg-blue-400'}`} />
+            <div className="min-w-0 overflow-hidden whitespace-nowrap transition-all duration-300 md:max-w-0 md:opacity-0 md:group-hover:max-w-[110px] md:group-hover:opacity-100">
+              <p className="truncate text-xs font-semibold leading-tight text-textLight">{user?.nombre}</p>
+              <p className="flex items-center gap-1 text-[10px] capitalize text-textMuted">
+                <span className={`h-1 w-1 rounded-full ${user?.rol === 'admin' ? 'bg-amber-400' : 'bg-blue-400'}`} />
                 {user?.rol === 'admin' ? 'Admin' : 'Empleado'}
               </p>
             </div>
-            <button onClick={() => setShowChangelog(true)} className="p-1.5 rounded-lg hover:bg-slate-800 transition-colors relative" title="Novedades">
-              <Info size={14} className="text-slate-400 hover:text-primary transition-colors" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary animate-pulse" />
-            </button>
-            <button onClick={logout} className="p-1.5 rounded-lg hover:bg-danger/10 transition-colors" title="Cerrar Sesión">
-              <LogOut size={14} className="text-danger/60 hover:text-danger transition-colors" />
-            </button>
+            <div className="ml-auto flex items-center gap-0.5 overflow-hidden transition-all duration-300 md:max-w-0 md:opacity-0 md:group-hover:max-w-[80px] md:group-hover:opacity-100">
+              <button
+                type="button"
+                onClick={() => setShowChangelog(true)}
+                className="relative flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-primary"
+                title="Novedades"
+              >
+                <Info size={15} />
+                <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-red-400/70 transition-colors hover:bg-red-500/10 hover:text-red-400"
+                title="Cerrar sesión"
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
           </div>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 overflow-y-auto w-full h-full p-4 md:p-8">
-         <Outlet />
+      {/* Contenido */}
+      <main className="h-full overflow-y-auto px-4 pb-4 pt-16 transition-[padding] duration-300 md:ml-[76px] md:p-6 lg:p-7">
+        <Outlet />
       </main>
 
       {/* Changelog Modal */}
